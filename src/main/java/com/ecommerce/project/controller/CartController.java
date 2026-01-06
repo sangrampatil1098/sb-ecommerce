@@ -2,6 +2,7 @@ package com.ecommerce.project.controller;
 
 
 import com.ecommerce.project.dto.CartDTO;
+import com.ecommerce.project.dto.CartItemDTO;
 import com.ecommerce.project.model.Cart;
 import com.ecommerce.project.repository.CartRepository;
 import com.ecommerce.project.security.AuthUtil;
@@ -26,6 +27,12 @@ public class CartController {
     @Autowired
     CartRepository cartRepository;
 
+    @PostMapping("/carts/create")
+    public ResponseEntity<String> createCart(@RequestBody List<CartItemDTO> cartItems){
+        String response = cartService.createOrUpdateCart(cartItems);
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
     @PostMapping("admin/carts/products/{productId}/quantity/{quantity}")
     public ResponseEntity<CartDTO> addProductToCart(@PathVariable Long productId, @PathVariable Integer quantity){
         CartDTO cartDTO = cartService.addProductToCart(productId, quantity);
@@ -38,13 +45,13 @@ public class CartController {
         return  new ResponseEntity<List<CartDTO>>(cartDTOS, HttpStatus.FOUND);
     }
 
-    @GetMapping("/admin/carts/user/cart")
+    @GetMapping("/carts/user/cart")
     public ResponseEntity<CartDTO> getCart(){
         String emailId = authUtil.loggedInEmail();
         Cart cart = cartRepository.findCartByEmail(emailId);
         Long cartId = cart.getCardId();
         CartDTO cartDTO =  cartService.getCart(emailId, cartId);
-        return  new ResponseEntity<>(cartDTO, HttpStatus.FOUND);
+        return  new ResponseEntity<>(cartDTO, HttpStatus.OK);
     }
 
     @PutMapping("/admin/carts/product/{productId}/quantity/{operation}")

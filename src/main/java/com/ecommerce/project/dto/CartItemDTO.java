@@ -8,15 +8,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CartItemDTO {
-    private long cartItemId;
-
-    private CartDTO cartDTO;
-
-    private ProductDTO productDTO;
-
+    private Long productId;
     private Integer quantity;
-
-    private Double discount;
-
-    private Double productPrice;
 }

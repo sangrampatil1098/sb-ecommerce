@@ -76,7 +76,7 @@ public class AddressServiceImple implements AddressService{
         address.setCountry(addressDTO.getCountry());
         address.setStreet(addressDTO.getStreet());
         address.setBuildingName(addressDTO.getBuildingName());
-        address.setPinCode(addressDTO.getPinCode());
+        address.setPincode(addressDTO.getPincode());
 
 
         Address updatedAddressInDB = addressRepository.save(address);

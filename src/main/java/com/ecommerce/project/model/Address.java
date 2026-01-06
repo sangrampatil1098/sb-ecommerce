@@ -37,8 +37,12 @@ public class Address {
     private String country;
 
     @NotBlank
+    @Size(min = 2, message = "City should contain at least 2 letters")
+    private String city;
+
+    @NotBlank
     @Size(min = 5, message = "Pincode should contain at least 5 letters")
-    private String pinCode;
+    private String pincode;
 
     @ManyToOne
     @JoinColumn(name = "user_id")

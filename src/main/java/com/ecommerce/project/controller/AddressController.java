@@ -50,12 +50,12 @@ public class AddressController {
     @PutMapping("/addresses/{addressId}")
     public ResponseEntity<AddressDTO> updateAddressById(@PathVariable Long addressId, @RequestBody AddressDTO addressDTO){
         AddressDTO updatedAddressDTO = addressService.updateAddressById(addressId, addressDTO);
-        return  new ResponseEntity<>(updatedAddressDTO, HttpStatus.FOUND);
+        return  new ResponseEntity<>(updatedAddressDTO, HttpStatus.OK);
     }
 
     @DeleteMapping("/addresses/{addressId}")
     public ResponseEntity<String> deleteAddressById(@PathVariable Long addressId){
         String message = addressService.deleteAddressById(addressId);
-        return  new ResponseEntity<>(message, HttpStatus.FOUND);
+        return  new ResponseEntity<>(message, HttpStatus.OK);
     }
 }

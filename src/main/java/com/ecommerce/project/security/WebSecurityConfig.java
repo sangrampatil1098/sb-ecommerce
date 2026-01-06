@@ -7,6 +7,7 @@ import com.ecommerce.project.repository.RoleRepository;
 import com.ecommerce.project.repository.UserRepository;
 import com.ecommerce.project.security.services.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,7 +24,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
 
+import java.util.List;
 import java.util.Set;
 
 @Configuration
@@ -34,6 +37,9 @@ public class WebSecurityConfig {
     public AuthEntryPointJwt unAuthorizedHandler;
     @Autowired
     UserDetailsServiceImpl userDetailsService;
+
+    @Value("${fontend.url}")
+    String frontendURL;
 
     @Bean
     public AuthTokenFilter authTokenFilter() {
@@ -60,27 +66,34 @@ public class WebSecurityConfig {
 
     @Bean
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exception ->
-                        exception.authenticationEntryPoint(unAuthorizedHandler)
-                )
-                .authorizeHttpRequests((requests) -> {
-                    ((AuthorizeHttpRequestsConfigurer.AuthorizedUrl) requests
+
+        http
+                .cors(cors -> cors.configurationSource(request -> {
+                    CorsConfiguration config = new CorsConfiguration();
+                    config.setAllowCredentials(true);
+                    config.setAllowedOrigins(List.of(frontendURL)); // your frontend
+                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+                    config.setAllowedHeaders(List.of("*"));
+                    return config;
+                }))
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exception -> exception.authenticationEntryPoint(unAuthorizedHandler))
+                .authorizeHttpRequests(requests -> {
+                    requests
                             .requestMatchers("/api/auth/**").permitAll()
                             .requestMatchers("/v3/api-docs/**").permitAll()
                             .requestMatchers("/swagger-ui/**").permitAll()
-//                            .requestMatchers("/api/public/**").permitAll()
-//                            .requestMatchers("/api/admin/**").permitAll()
                             .requestMatchers("/api/test/**").permitAll()
                             .requestMatchers("/images/**").permitAll()
-                            .anyRequest()).authenticated();
+                            .anyRequest().authenticated();
                 });
+
         http.authenticationProvider(daoAuthenticationProvider());
         http.addFilterBefore(authTokenFilter(), UsernamePasswordAuthenticationFilter.class);
-        return (SecurityFilterChain) http.build();
-    }
 
+        return http.build();
+    }
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web -> web.ignoring().requestMatchers("/api-docs/**", "/configuration/ui", "/swagger-resources/**", "/configuration/security", "/swagger-ui.html", "/webjars/**"));

@@ -1,6 +1,7 @@
 package com.ecommerce.project.service;
 
 import com.ecommerce.project.dto.CartDTO;
+import com.ecommerce.project.dto.CartItemDTO;
 import com.ecommerce.project.dto.ProductDTO;
 import com.ecommerce.project.exception.CustomExceptions.APIException;
 import com.ecommerce.project.exception.CustomExceptions.ResourceNotFoundException;
@@ -14,6 +15,7 @@ import com.ecommerce.project.security.AuthUtil;
 import jakarta.transaction.Transactional;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,6 +40,9 @@ public class CartServiceImpl implements CartService {
 
     @Autowired
     ModelMapper modelMapper;
+
+    @Value("${image.base.url}")
+    String imageBaseUrl;
 
     @Override
     public CartDTO addProductToCart(Long productId, Integer quantity) {
@@ -130,12 +135,18 @@ public class CartServiceImpl implements CartService {
         List<ProductDTO> productDTOS = cart.getCartItems().stream().map(cartItem -> {
             ProductDTO productDTO = modelMapper.map(cartItem.getProduct(), ProductDTO.class);
             productDTO.setQuantity(cartItem.getQuantity());
+            productDTO.setImage(constructImageUrl(productDTO.getImage()));
+
             return productDTO;
         }).collect(Collectors.toList());
 
         cartDTO.setProductDTOS(productDTOS);
 
         return cartDTO;
+    }
+
+    public String constructImageUrl(String imageName){
+        return  imageBaseUrl.endsWith("/") ? imageBaseUrl + imageName : imageBaseUrl + "/" + imageName;
     }
 
     @Transactional
@@ -234,6 +245,45 @@ public class CartServiceImpl implements CartService {
 
         cartItem = cartItemRepository.save(cartItem);
 
+    }
+
+    @Transactional
+    @Override
+    public String createOrUpdateCart(List<CartItemDTO> cartItems) {
+        String emailId = authUtil.loggedInEmail();
+
+        Cart existingCart = cartRepository.findCartByEmail(emailId);
+
+        if(existingCart == null){
+            existingCart = new Cart();
+            existingCart.setTotalPrice(0.00);
+            existingCart.setUser(authUtil.loggedInUser());
+            existingCart = cartRepository.save(existingCart);
+        }else{
+            cartItemRepository.deleteAllByCartId(existingCart.getCardId());
+        }
+
+        double totalPrice = 0.00;
+
+        for(CartItemDTO cartItemDTO : cartItems){
+            Long productId = cartItemDTO.getProductId();
+            Integer quantity = cartItemDTO.getQuantity();
+            Product product = productRepository.findById(productId).orElseThrow(() -> new ResourceNotFoundException("Product", "productId", productId));
+//            product.setQuantity(product.getQuantity() - quantity);
+            totalPrice += product.getSpecialPrice() * quantity;
+            CartItem cartItem = new CartItem();
+            cartItem.setProduct(product);
+            cartItem.setCart(existingCart);
+            cartItem.setQuantity(quantity);
+            cartItem.setPrice(product.getSpecialPrice());
+            cartItem.setDiscount((product.getDiscount()));
+            cartItemRepository.save(cartItem);
+        }
+
+        existingCart.setTotalPrice(totalPrice);
+        cartRepository.save(existingCart);
+
+        return "Cart created/updated with new items successfully";
     }
 
     private Cart createCart() {
