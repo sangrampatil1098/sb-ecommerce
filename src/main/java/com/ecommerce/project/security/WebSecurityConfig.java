@@ -38,7 +38,7 @@ public class WebSecurityConfig {
     @Autowired
     UserDetailsServiceImpl userDetailsService;
 
-    @Value("${fontend.url}")
+    @Value("${frontend.url}")
     String frontendURL;
 
     @Bean
