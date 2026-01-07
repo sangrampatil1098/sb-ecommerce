@@ -54,6 +54,9 @@ public class ProductServiceImpl implements ProductService{
     @Value("${image.base.url}")
     String imageBaseUrl;
 
+    @Autowired
+    CloudinaryService cloudinaryService;
+
     @Override
     public ProductDTO addProduct(ProductDTO productDTO, Long categoryId) {
         Category category = categoryRepository.findById(categoryId).orElseThrow(()->new ResourceNotFoundException("Category","categoryId", categoryId));
@@ -99,7 +102,7 @@ public class ProductServiceImpl implements ProductService{
         List<Product> products = productsPage.getContent();
         List<ProductDTO> productDTOS = products.stream().map(product -> {
             ProductDTO productDTO = modelMapper.map(product, ProductDTO.class);
-            productDTO.setImage(constructImageUrl(product.getImage()));
+//            productDTO.setImage(constructImageUrl(product.getImage()));
             return  productDTO;
         }).collect(Collectors.toList());
         ProductResponseDTO productResponseDTO = new ProductResponseDTO();
@@ -203,7 +206,7 @@ public class ProductServiceImpl implements ProductService{
     public ProductDTO updateImage(Long productId, MultipartFile file) throws IOException {
         Product productFromDB = productRepository.findById(productId).orElseThrow(()-> new ResourceNotFoundException("Product", "productId", productId));
 
-        String fileName = fileService.uploadImage(path, file);
+        String fileName = cloudinaryService.uploadImage(file);
 
         productFromDB.setImage(fileName);
 

@@ -27,6 +27,7 @@ public class CartServiceImpl implements CartService {
 
 
     @Autowired
+            
     CartRepository cartRepository;
 
     @Autowired
@@ -135,8 +136,6 @@ public class CartServiceImpl implements CartService {
         List<ProductDTO> productDTOS = cart.getCartItems().stream().map(cartItem -> {
             ProductDTO productDTO = modelMapper.map(cartItem.getProduct(), ProductDTO.class);
             productDTO.setQuantity(cartItem.getQuantity());
-            productDTO.setImage(constructImageUrl(productDTO.getImage()));
-
             return productDTO;
         }).collect(Collectors.toList());
 
